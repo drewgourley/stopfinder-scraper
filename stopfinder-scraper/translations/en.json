@@ -1,0 +1,28 @@
+{
+  "configuration": {
+    "stopfinder_baseurl": {
+      "name": "Transfinder Base URL",
+      "description": "Your school district's Transfinder URL, e.g. https://www.mytransfinder.com. This is the same server your Stopfinder app connects to; the add-on uses it to discover the Stopfinder API."
+    },
+    "stopfinder_username": {
+      "name": "Stopfinder Email",
+      "description": "The email address you use to log into the Stopfinder app."
+    },
+    "stopfinder_password": {
+      "name": "Stopfinder Password",
+      "description": "The password you use to log into the Stopfinder app."
+    },
+    "default_lat": {
+      "name": "Default Latitude",
+      "description": "Optional. Where to 'park' the bus when no live location is available. Leave blank to automatically park each student's bus at their own school. Override here with a value from https://latlong.net/"
+    },
+    "default_lon": {
+      "name": "Default Longitude",
+      "description": "Optional. Where to 'park' the bus when no live location is available. Leave blank to automatically park each student's bus at their own school. Override here with a value from https://latlong.net/"
+    },
+    "schedule": {
+      "name": "Schedule",
+      "description": "The cron schedule to use for polling, minus seconds and minutes which are hard-coded to every 10 seconds. See https://crontab.guru/ for help. Default is '7,8,9,10,11,12,13,14,15,16 * 1,2,3,4,5,8,9,10,11,12 1,2,3,4,5' which runs from 7am to 4pm on school days."
+    }
+  }
+}
