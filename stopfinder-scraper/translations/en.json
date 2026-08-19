@@ -23,6 +23,10 @@
     "schedule": {
       "name": "Schedule",
       "description": "The cron schedule to use for polling, minus seconds and minutes which are hard-coded to every 10 seconds. See https://crontab.guru/ for help. Default is '7,8,9,10,11,12,13,14,15,16 * 1,2,3,4,5,8,9,10,11,12 1,2,3,4,5' which runs from 7am to 4pm on school days."
+    },
+    "buffer_minutes": {
+      "name": "Ride Window Buffer (minutes)",
+      "description": "How many minutes before pickup and after drop-off to poll the bus location. The add-on only tracks each student's bus during their own trip windows, so a bus shared with other routes won't hijack the tracker. Default is 30."
     }
   }
 }

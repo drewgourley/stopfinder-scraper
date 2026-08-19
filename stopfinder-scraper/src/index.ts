@@ -23,7 +23,11 @@ const baseurl: string = (config.STOPFINDER_BASEURL ?? '').replace(/\/+$/, '');
 const deviceId: string = randomBytes(8).toString('hex');
 // Refresh the token a little before its ~30-min expiry.
 const SESSION_TTL_MS = 25 * 60 * 1000;
+// Poll GPS only within each trip's pickup..dropoff window, padded by this buffer.
+const BUFFER_MS = (Number(config.BUFFER_MINUTES) > 0 ? Number(config.BUFFER_MINUTES) : 30) * 60 * 1000;
 let session: Session | null = null;
+let students: Student[] = [];
+let studentsDate = '';
 
 function apiHeaders(withToken = false, withClientKeys = false): Record<string, string> {
   const headers: Record<string, string> = {
@@ -53,6 +57,37 @@ function parkLocation(student: Student): Location {
     return { lat: config.DEFAULT_LAT, lon: config.DEFAULT_LON };
   }
   return student.schoolLocation;
+}
+
+function todayString(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// Trip times from the API carry an unreliable date but a correct local time-of-day.
+function tripTimeToday(iso: string, adjustMinutes: number): number | null {
+  const match = iso.match(/T(\d{2}):(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const now = new Date();
+  const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(match[1]), Number(match[2]), Number(match[3]));
+  return dt.getTime() + adjustMinutes * 60000;
+}
+
+// Only poll a student's bus during their trip windows (pickup..dropoff +/- buffer),
+// so a shared bus running other routes doesn't hijack the tracker.
+function isWithinWindow(student: Student): boolean {
+  const now = Date.now();
+  for (const trip of student.trips) {
+    const pickup = tripTimeToday(trip.pickUpTime, trip.adjustMinutes);
+    const dropoff = tripTimeToday(trip.dropOffTime, trip.adjustMinutes);
+    if (pickup == null || dropoff == null) continue;
+    const start = Math.min(pickup, dropoff) - BUFFER_MS;
+    const end = Math.max(pickup, dropoff) + BUFFER_MS;
+    if (now >= start && now <= end) return true;
+  }
+  return false;
 }
 
 async function discover(): Promise<string> {
@@ -127,6 +162,9 @@ function parseStudents(days: ScheduleDay[]): Student[] {
         toSchool: trip.toSchool ?? false,
         startTime: trip.startTime ?? '',
         finishTime: trip.finishTime ?? '',
+        pickUpTime: trip.pickUpTime ?? '',
+        dropOffTime: trip.dropOffTime ?? '',
+        adjustMinutes: trip.adjustMinutes ?? 0,
       }));
       const vehicleIds: string[] = [...new Set(trips.map((trip) => trip.vehicleId).filter((id) => id))];
       const student: Student = {
@@ -152,7 +190,7 @@ function parseStudents(days: ScheduleDay[]): Student[] {
 }
 
 async function fetchStudents(apiBaseUrl: string, token: string, clientId: string | undefined): Promise<Student[]> {
-  const today: string = new Date().toISOString().slice(0, 10);
+  const today: string = todayString();
   const url = `${apiBaseUrl}/students?dateStart=${today}&dateEnd=${today}`;
   const headers: Record<string, string> = { ...apiHeaders(), Token: token };
   if (clientId) headers['X-Client-Keys'] = clientId;
@@ -187,21 +225,15 @@ async function login(ctx: TaskContext): Promise<void> {
       const tokens: TokenResponse = await passwordLogin(apiBaseUrl);
       const token: string = tokens.token as string;
       const clientId: string | undefined = await fetchClientId(apiBaseUrl, token);
-      const students: Student[] = await fetchStudents(apiBaseUrl, token, clientId);
-      if (students.length) {
-        session = {
-          apiBaseUrl,
-          token,
-          refreshToken: tokens.refreshToken,
-          opaqueToken: tokens.opaqueToken,
-          clientId,
-          students,
-          expires: new Date(new Date().getTime() + SESSION_TTL_MS),
-        };
-        console.info(`  Session started with ${students.length} student(s)`);
-      } else {
-        throw new Error('No students found on account');
-      }
+      session = {
+        apiBaseUrl,
+        token,
+        refreshToken: tokens.refreshToken,
+        opaqueToken: tokens.opaqueToken,
+        clientId,
+        expires: new Date(new Date().getTime() + SESSION_TTL_MS),
+      };
+      console.info('  Session started');
     }
   } catch (error) {
     console.error('  Login error:', error);
@@ -209,9 +241,28 @@ async function login(ctx: TaskContext): Promise<void> {
   }
 }
 
+// Fetch the day's schedule once per day; trip windows decide when we poll GPS.
+async function ensureStudents(): Promise<void> {
+  if (!session) return;
+  const today = todayString();
+  if (studentsDate === today && students.length) return;
+  try {
+    students = await fetchStudents(session.apiBaseUrl, session.token, session.clientId);
+    studentsDate = today;
+    console.info(`  Schedule loaded for ${today}: ${students.length} student(s)`);
+  } catch (error) {
+    console.error('  Could not load schedule:', error);
+  }
+}
+
 async function scrape(student: Student): Promise<void> {
   try {
     if (!session) throw new Error('Session not established');
+    if (!isWithinWindow(student)) {
+      student.location = parkLocation(student);
+      student.active = false;
+      return;
+    }
     console.info(`  Scraping data for ${student.name}`);
     const location: Location | null = await getLocation(student, session);
     if (location) {
@@ -267,7 +318,8 @@ async function sync(student: Student): Promise<void> {
 async function task(ctx: TaskContext): Promise<void> {
   console.info('Bus location task started:', ctx.triggeredAt.toISOString());
   await login(ctx);
-  for (const student of session?.students ?? []) {
+  await ensureStudents();
+  for (const student of students) {
     await scrape(student);
     await sync(student);
   }

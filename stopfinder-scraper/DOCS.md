@@ -41,5 +41,8 @@ By default the add-on automatically parks each student's bus at **their own scho
 ## Scheduling
 Because we poll Stopfinder to get location changes, task scheduling has been implemented to keep this process as efficient as possible. This add-on runs every 10 seconds based on a cron schedule that you can provide if you wish. By default, the schedule is set to a normal school year for most kids in the US. If you need to run checks on a different schedule, you can formulate a crontab string at [crontab.guru](https://crontab.guru/). Keep in mind that you will only be providing the final four entries of a crontab, as the seconds and minutes are baked in.
 
+## Ride Windows
+The add-on loads each student's schedule once per day and only polls the bus's location during that student's own trip windows — from their pickup time minus the buffer to their drop-off time plus the buffer (30 minutes by default, set by the **Ride Window Buffer** option). This matters when your district reuses a bus number across multiple routes: outside your student's window the bus is parked at the school, so another route running on the same bus won't move your tracker. Widen the buffer if you want to see the bus staging before pickup or after drop-off.
+
 ## Live Location
 While a bus is on a route, the add-on pulls its real-time position from Stopfinder and updates the student's device tracker every few seconds. When no bus is running, the tracker is parked at the school (see "Parking the Bus" above).

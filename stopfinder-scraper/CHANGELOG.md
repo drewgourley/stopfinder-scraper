@@ -1,3 +1,6 @@
+## 2026.08.19.3
+* Only track each student's bus during their own trip windows. The schedule is loaded once per day, and GPS is polled only from pickup time minus the buffer to drop-off time plus the buffer (default 30 minutes, configurable), so a bus shared with other routes no longer moves the tracker when your student isn't aboard. Outside the window the bus parks at the school.
+
 ## 2026.08.19.2
 * Removed in-add-on zone computation; the tracker just publishes GPS with a static state, so the bus icon is no longer overridden by a zone. Home Assistant's `zone` triggers work off the coordinates for enter/leave alert automations (see DOCS).
 

@@ -8,5 +8,6 @@ export STOPFINDER_PASSWORD=$(bashio::config 'stopfinder_password')
 export DEFAULT_LAT=$(bashio::config 'default_lat')
 export DEFAULT_LON=$(bashio::config 'default_lon')
 export SCHEDULE=$(bashio::config 'schedule')
+export BUFFER_MINUTES=$(bashio::config 'buffer_minutes')
 
 npm run start

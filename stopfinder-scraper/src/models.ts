@@ -7,6 +7,7 @@ export interface Config {
   DEFAULT_LAT: string;
   DEFAULT_LON: string;
   SCHEDULE: string;
+  BUFFER_MINUTES: string;
 }
 
 export interface Location {
@@ -21,6 +22,9 @@ export interface Trip {
   toSchool: boolean;
   startTime: string;
   finishTime: string;
+  pickUpTime: string;
+  dropOffTime: string;
+  adjustMinutes: number;
 }
 
 export interface Student {
@@ -45,7 +49,6 @@ export interface Session {
   refreshToken: string | undefined;
   opaqueToken: string | undefined;
   clientId: string | undefined;
-  students: Student[];
   expires: Date;
 }
 
@@ -89,6 +92,9 @@ export interface ScheduleTripRaw {
   toSchool?: boolean;
   startTime?: string;
   finishTime?: string;
+  pickUpTime?: string;
+  dropOffTime?: string;
+  adjustMinutes?: number;
 }
 
 export interface StudentScheduleRaw {
