@@ -11,6 +11,7 @@ import {
   type RefreshInput,
   type ScheduleDay,
   type Session,
+  type StateInput,
   type Student,
   type TokenResponse,
   type Trip,
@@ -233,25 +234,31 @@ async function sync(student: Student): Promise<void> {
     const firstname: string | undefined = student.name.split(' ')[0]?.toLowerCase();
     if (!firstname) throw new Error('Device ID could not be resolved');
     const device: string = `${firstname}_bus`;
-    const webhookId: string = `${device}_location`;
     const lat: number = Number(student.location.lat);
     const lon: number = Number(student.location.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      console.info(`  No valid location to send for '${device}'`);
+      console.info(`  No valid location to sync for '${device}'`);
       return;
     }
-    console.info(`  Syncing location for ${student.name}`);
-    const res = await fetch(`${config.SUPERVISOR_URI}/api/webhook/${webhookId}`, {
-      headers: {
-        Authorization: `Bearer ${config.SUPERVISOR_TOKEN}`,
-        'Content-Type': 'application/json',
+    const body: StateInput = {
+      state: 'not_home',
+      attributes: {
+        source_type: 'gps',
+        latitude: lat,
+        longitude: lon,
+        gps_accuracy: 10,
+        friendly_name: `${firstname.charAt(0).toUpperCase()}${firstname.slice(1)} Bus`,
+        icon: 'mdi:bus',
       },
-      body: JSON.stringify({ latitude: lat, longitude: lon, gps_accuracy: 10 }),
+    };
+    const res = await fetch(`${config.SUPERVISOR_URI}/api/states/device_tracker.${device}`, {
+      headers: { Authorization: `Bearer ${config.SUPERVISOR_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
       method: 'POST',
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) throw new Error(res.status.toString());
-    console.info(`  Location sent to webhook '${webhookId}'`);
+    console.info(`  Synced device_tracker.${device} (${body.state})`);
   } catch (error) {
     console.error('  Sync Error:', error);
   }

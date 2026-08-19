@@ -1,3 +1,12 @@
+## 2026.08.19.2
+* Removed in-add-on zone computation; the tracker just publishes GPS with a static state, so the bus icon is no longer overridden by a zone. Home Assistant's `zone` triggers work off the coordinates for enter/leave alert automations (see DOCS).
+
+## 2026.08.19.1
+* Write the device tracker directly via Home Assistant's states API (with a bus icon, friendly name, and automatic home/zone/not_home state) instead of a webhook + template. No YAML or webhook setup needed. Not deprecated, unlike device_tracker.see.
+
+## 2026.08.19.0
+* Post the location webhook directly to Home Assistant Core so the template device tracker webhook can stay `local_only: true` (more secure) even when run as an add-on.
+
 ## 2026.08.18.2
 * Fix: default latitude/longitude are now truly optional (removed from the options defaults so Home Assistant no longer requires them). Leave them blank to auto-park each bus at the student's school.
 

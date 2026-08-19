@@ -1,6 +1,6 @@
 {
   "name": "Stopfinder Scraper",
-  "version": "2026.08.18.2",
+  "version": "2026.08.19.2",
   "slug": "stopfinder_scraper",
   "description": "This add-on will add a background service which will periodically check for bus rides and pull the data for use in HomeAssistant device trackers. Built by Drew Gourley",
   "arch": ["armhf", "armv7", "aarch64", "amd64", "i386"],
