@@ -6,9 +6,25 @@ You must provide your Stopfinder email and password so the scraper can log into 
 You must also provide your school district's **Transfinder Base URL** (for example `https://www.mytransfinder.com`). This is the same server the Stopfinder app connects to. The add-on uses it to discover the Stopfinder API endpoint for your district. If you are unsure of your district URL, ask your school's transportation department, or capture it from the app.
 
 ## Device Setup
-The add-on will find the students set up within your Stopfinder account. For each student, a device tracker will be added to HomeAssistant with the student's first name followed by '_bus'.
+For each student in your Stopfinder account, the add-on sends live coordinates to a Home Assistant **webhook**, and you create a matching **template device tracker** so the entity shows up on your map. This is the modern replacement for the old `device_tracker.see` action, which Home Assistant removes in 2027.5.
 
-You can still use [known_devices](https://www.home-assistant.io/integrations/device_tracker/#known_devicesyaml) to extend these entities with things like a friendly name and an icon for use when adding the devices to a map on your dashboard.
+The webhook id must be the student's first name followed by `_bus_location` (lowercase). For a student named Silas, add this to your `configuration.yaml` and restart Home Assistant:
+
+```yaml
+template:
+  - triggers:
+      - trigger: webhook
+        webhook_id: silas_bus_location
+        allowed_methods: [POST]
+        local_only: true
+    device_tracker:
+      - name: Silas Bus
+        latitude: "{{ trigger.json.latitude }}"
+        longitude: "{{ trigger.json.longitude }}"
+        location_accuracy: "{{ trigger.json.gps_accuracy }}"
+```
+
+This creates `device_tracker.silas_bus`. Repeat the block for each student, matching the `webhook_id` (`<firstname>_bus_location`) and `name`. If you previously ran this add-on with the old `device_tracker.see` output, remove the leftover `*_bus` entries from `known_devices.yaml` to avoid a conflict.
 
 If you also want schedule information (next pickup/drop-off times, bus number, etc.), the [ha_stopfinder](https://github.com/dakahler/ha_stopfinder) HACS integration exposes those as sensors and can be run alongside this add-on.
 

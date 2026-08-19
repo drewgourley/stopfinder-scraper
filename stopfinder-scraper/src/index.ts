@@ -7,13 +7,11 @@ import {
   type ApiVersion,
   type AuthInput,
   type Config,
-  type DeviceResponse,
   type Location,
   type RefreshInput,
   type ScheduleDay,
   type Session,
   type Student,
-  type SyncInput,
   type TokenResponse,
   type Trip,
 } from './models.js';
@@ -232,58 +230,28 @@ async function scrape(student: Student): Promise<void> {
 async function sync(student: Student): Promise<void> {
   try {
     if (!session) throw new Error('Session not established');
-    console.info(`  Syncing location for ${student.name}`);
     const firstname: string | undefined = student.name.split(' ')[0]?.toLowerCase();
     if (!firstname) throw new Error('Device ID could not be resolved');
     const device: string = `${firstname}_bus`;
-    let previous: Location | undefined;
-    await fetch(`${config.SUPERVISOR_URI}/api/states/device_tracker.${device}`, {
+    const webhookId: string = `${device}_location`;
+    const lat: number = Number(student.location.lat);
+    const lon: number = Number(student.location.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      console.info(`  No valid location to send for '${device}'`);
+      return;
+    }
+    console.info(`  Syncing location for ${student.name}`);
+    const res = await fetch(`${config.SUPERVISOR_URI}/api/webhook/${webhookId}`, {
       headers: {
         Authorization: `Bearer ${config.SUPERVISOR_TOKEN}`,
         'Content-Type': 'application/json',
       },
-      method: 'GET',
+      body: JSON.stringify({ latitude: lat, longitude: lon, gps_accuracy: 10 }),
+      method: 'POST',
       signal: AbortSignal.timeout(5000),
-    })
-    .then((res) => {
-      if (res?.ok) {
-        console.info(`  Device state received for '${device}'`);
-        return res.json();
-      }
-      if (res?.status === 404) {
-        console.info(`  Create device '${device}'`);
-        return res;
-      }
-      throw new Error(res?.status?.toString());
-    })
-    .then((json: unknown) => {
-      const data = json as Partial<DeviceResponse>;
-      if (data && data.attributes && data.attributes.latitude && data.attributes.longitude) {
-        previous = { lat: data.attributes.latitude.toString(), lon: data.attributes.longitude.toString() };
-      }
-      return json;
     });
-    if (!previous || (previous.lat !== student.location.lat && previous.lon !== student.location.lon)) {
-      const syncbody: SyncInput = { dev_id: device, gps: [student.location.lat, student.location.lon] };
-      await fetch(`${config.SUPERVISOR_URI}/api/services/device_tracker/see`, {
-        headers: {
-          Authorization: `Bearer ${config.SUPERVISOR_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(syncbody),
-        method: 'POST',
-        signal: AbortSignal.timeout(5000),
-      })
-      .then((res) => {
-        if (res?.ok) {
-          console.info(`  Location sent to HomeAssistant device '${device}'`);
-          return res;
-        }
-        throw new Error(res?.status?.toString());
-      });
-    } else {
-      console.info(`  Location did not change for '${device}'`);
-    }
+    if (!res.ok) throw new Error(res.status.toString());
+    console.info(`  Location sent to webhook '${webhookId}'`);
   } catch (error) {
     console.error('  Sync Error:', error);
   }
