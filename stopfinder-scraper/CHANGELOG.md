@@ -1,3 +1,6 @@
+## 2026.09.10.0
+* The tracker state now reflects the zone the bus is in. Because the add-on writes the entity directly through the states API, Home Assistant does not resolve zones for it, so the state was stuck at `not_home`/`Away`. The add-on now reads your zones and sets the state to `home`, the matching zone's name, or `not_home` (smallest non-passive zone wins), just like a normal device tracker.
+
 ## 2026.08.19.3
 * Only track each student's bus during their own trip windows. The schedule is loaded once per day, and GPS is polled only from pickup time minus the buffer to drop-off time plus the buffer (default 30 minutes, configurable), so a bus shared with other routes no longer moves the tracker when your student isn't aboard. Outside the window the bus parks at the school.
 

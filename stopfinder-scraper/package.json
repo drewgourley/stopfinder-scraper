@@ -1,7 +1,7 @@
 {
   "name": "stopfinder-scraper",
   "private": true,
-  "version": "2026.08.19.3",
+  "version": "2026.09.10.0",
   "description": "A Scraper for Stopfinder",
   "type": "module",
   "main": "index.ts",
